@@ -11,10 +11,6 @@ import (
 type registerUserRequest struct {
 	Email    string   `json:"email"`
 	Password string   `json:"password"`
-	Role     string   `json:"role"`
-	Name     string   `json:"name"`
-	Bio      string   `json:"bio"`
-	Skills   []string `json:"skills"`
 }
 
 type registerUserResponse struct {
@@ -41,11 +37,9 @@ func (a *API) Register(w http.ResponseWriter, r *http.Request) {
 	id, err := a.svc.Register(r.Context(), usecase.RegisterUser{
 		Email:    req.Email,
 		Password: req.Password,
-		Role:     domain.Role(req.Role),
+		Role:     domain.ParticipantRole,
 		Profile: domain.Profile{
-			Name:   req.Name,
-			Bio:    req.Bio,
-			Skills: req.Skills,
+			Skills: []string{},
 		},
 	})
 	if err != nil {

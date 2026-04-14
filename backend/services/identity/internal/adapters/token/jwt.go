@@ -79,7 +79,7 @@ func (s *Service) ParseToken(tokenStr string) (*Claims, error) {
 	tok, err := jwt.ParseWithClaims(tokenStr, &Claims{}, func(t *jwt.Token) (interface{}, error) {
 		method, ok := t.Method.(*jwt.SigningMethodHMAC)
 		if !ok || method.Alg() != jwt.SigningMethodHS256.Alg() {
-			return nil, errors.New("unepexted signing method")
+			return nil, errors.New("unexpected signing method")
 		}
 		return s.secret, nil
 	})
