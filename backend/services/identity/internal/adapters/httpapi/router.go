@@ -22,8 +22,8 @@ func New(svc *usecase.Service, jwt *token.Service) *API {
 func (a *API) Routes() http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("POST /auth/register", a.Register)
-	mux.HandleFunc("POST /auth/login", a.Login)
+	mux.HandleFunc("POST /api/auth/register", a.Register)
+	mux.HandleFunc("POST /api/auth/login", a.Login)
 
 	return mux
 }
