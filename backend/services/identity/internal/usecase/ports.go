@@ -1,0 +1,35 @@
+package usecase
+
+import (
+	"context"
+
+	"github.com/mikail-tommard/team-manager/services/identity/internal/domain"
+)
+
+type IdentityRepository interface {
+	CreateUser(ctx context.Context, user *domain.User) (int, error)
+	GetUserByEmail(ctx context.Context, email string) (*domain.User, error)
+	UpdateUser(ctx context.Context, user *domain.User) error
+}
+
+type PasswordHasher interface {
+	Hash(password string) (string, error)
+	Compare(hash, password string) error
+}
+
+type TokenIssuer interface {
+	GenerateToken(id int, role domain.Role) (string, error)
+}
+
+type Service struct {
+	repo  IdentityRepository
+	hasher  PasswordHasher
+	token TokenIssuer
+}
+
+type RegisterUser struct {
+	Email    string
+	Password string
+	Role     domain.Role
+	Profile  domain.Profile
+}
