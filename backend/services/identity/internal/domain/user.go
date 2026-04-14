@@ -43,6 +43,31 @@ func NewUser(email string, passwordHash string, role Role, profile Profile) (*Us
 	return &user, nil
 }
 
+func RestoreUser(id int64, email string, passwordHash string, role Role, teamID *int64, profile Profile) (*User, error) {
+	email = strings.TrimSpace(email)
+
+	err := Validate(&User{
+		id:           id,
+		email:        email,
+		passwordHash: passwordHash,
+		role:         role,
+		teamID:       teamID,
+		profile:      profile,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &User{
+		id:           id,
+		email:        email,
+		passwordHash: passwordHash,
+		role:         role,
+		teamID:       teamID,
+		profile:      profile,
+	}, nil
+}
+
 func Validate(user *User) error {
 	if user.email == "" {
 		return ErrInvalidEmail

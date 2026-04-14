@@ -9,13 +9,13 @@ import (
 
 func NewIdentityService(repo IdentityRepository, hasher PasswordHasher, token TokenIssuer) *Service {
 	return &Service{
-		repo:  repo,
-		hasher:  hasher,
-		token: token,
+		repo:   repo,
+		hasher: hasher,
+		token:  token,
 	}
 }
 
-func (s *Service) Register(ctx context.Context, input RegisterUser) (int ,error) {
+func (s *Service) Register(ctx context.Context, input RegisterUser) (int64, error) {
 	input.Email = strings.TrimSpace(input.Email)
 
 	u, err := s.repo.GetUserByEmail(ctx, input.Email)

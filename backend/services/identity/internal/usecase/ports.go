@@ -7,7 +7,7 @@ import (
 )
 
 type IdentityRepository interface {
-	CreateUser(ctx context.Context, user *domain.User) (int, error)
+	CreateUser(ctx context.Context, user *domain.User) (int64, error)
 	GetUserByEmail(ctx context.Context, email string) (*domain.User, error)
 	UpdateUser(ctx context.Context, user *domain.User) error
 }
@@ -22,9 +22,9 @@ type TokenIssuer interface {
 }
 
 type Service struct {
-	repo  IdentityRepository
-	hasher  PasswordHasher
-	token TokenIssuer
+	repo   IdentityRepository
+	hasher PasswordHasher
+	token  TokenIssuer
 }
 
 type RegisterUser struct {
