@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"github.com/lib/pq"
 	"github.com/mikail-tommard/team-manager/services/identity/internal/domain"
 )
 
@@ -26,7 +27,17 @@ func (r *RepositoryUser) CreateUser(ctx context.Context, user *domain.User) (int
 	`
 
 	var id int64
-	err := r.db.QueryRowContext(ctx, q, user.Email(), user.PasswordHash(), user.Role(), user.TeamID(), user.Profile().Name, user.Profile().Bio, user.Profile().Skills).Scan(&id)
+	err := r.db.QueryRowContext(
+		ctx,
+		q,
+		user.Email(),
+		user.PasswordHash(),
+		user.Role(),
+		user.TeamID(),
+		user.Profile().Name,
+		user.Profile().Bio,
+		pq.Array(user.Profile().Skills),
+	).Scan(&id)
 	if err != nil {
 		return 0, err
 	}
@@ -52,7 +63,16 @@ func (r *RepositoryUser) GetUserByEmail(ctx context.Context, email string) (*dom
 		skills       []string
 	)
 
-	err := r.db.QueryRowContext(ctx, q, email).Scan(&id, &emailUser, &passwordHash, &role, &teamId, &name, &bio, &skills)
+	err := r.db.QueryRowContext(ctx, q, email).Scan(
+		&id,
+		&emailUser,
+		&passwordHash,
+		&role,
+		&teamId,
+		&name,
+		&bio,
+		pq.Array(&skills),
+	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
@@ -74,6 +94,17 @@ func (r *RepositoryUser) UpdateUser(ctx context.Context, user *domain.User) erro
 		WHERE id = $8
 	`
 
-	_, err := r.db.ExecContext(ctx, q, user.Email(), user.PasswordHash(), user.Role(), user.TeamID(), user.Profile().Name, user.Profile().Bio, user.Profile().Skills, user.ID())
+	_, err := r.db.ExecContext(
+		ctx,
+		q,
+		user.Email(),
+		user.PasswordHash(),
+		user.Role(),
+		user.TeamID(),
+		user.Profile().Name,
+		user.Profile().Bio,
+		pq.Array(user.Profile().Skills),
+		user.ID(),
+	)
 	return err
 }
