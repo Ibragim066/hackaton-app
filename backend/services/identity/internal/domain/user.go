@@ -65,6 +65,15 @@ func (u *User) Email() string {
 func (u *User) Profile() Profile {
 	return u.profile
 }
+func (u *User) PasswordHash() string {
+	return u.passwordHash
+}
+func (u *User) Role() Role {
+	return u.role
+}
+func (u *User) TeamID() *int {
+	return u.teamID
+}
 
 func (u *User) JoinTeam(teamID int) error {
 	if u.teamID != nil {
