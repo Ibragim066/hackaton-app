@@ -17,11 +17,11 @@ type Profile struct {
 }
 
 type User struct {
-	id           int
+	id           int64
 	email        string
 	passwordHash string
 	role         Role
-	teamID       *int
+	teamID       *int64
 	profile      Profile
 }
 
@@ -56,7 +56,7 @@ func Validate(user *User) error {
 	return nil
 }
 
-func (u *User) ID() int {
+func (u *User) ID() int64 {
 	return u.id
 }
 func (u *User) Email() string {
@@ -71,11 +71,11 @@ func (u *User) PasswordHash() string {
 func (u *User) Role() Role {
 	return u.role
 }
-func (u *User) TeamID() *int {
+func (u *User) TeamID() *int64 {
 	return u.teamID
 }
 
-func (u *User) JoinTeam(teamID int) error {
+func (u *User) JoinTeam(teamID int64) error {
 	if u.teamID != nil {
 		return ErrUserTeamAlreadySet
 	}

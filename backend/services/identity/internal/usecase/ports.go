@@ -18,7 +18,7 @@ type PasswordHasher interface {
 }
 
 type TokenIssuer interface {
-	GenerateToken(id int, role domain.Role) (string, error)
+	GenerateToken(id int64, role domain.Role) (string, error)
 }
 
 type Service struct {
