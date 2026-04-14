@@ -14,7 +14,7 @@ var (
 )
 
 type Claims struct {
-	ID    int64    `json:"id"`
+	ID   int64       `json:"id"`
 	Role domain.Role `json:"role"`
 	jwt.RegisteredClaims
 }
@@ -61,7 +61,7 @@ func (s *Service) GenerateToken(id int64, role domain.Role) (string, error) {
 	}
 	now := time.Now()
 	claims := Claims{
-		ID:    id,
+		ID:   id,
 		Role: role,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Issuer:    s.issuer,

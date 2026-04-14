@@ -9,8 +9,12 @@ down:
 build:
 	@$(COMPOSE) build
 
+restart:
+	@$(COMPOSE) down
+	@$(COMPOSE) up -d
+
 ps:
 	@$(COMPOSE) ps
 
 migrate:
-	@$(COMPOSE) exec team-manager go run ./cmd/migrate/main.go
+	@$(COMPOSE) exec identity make migrate-up
