@@ -3,16 +3,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button, Input, Select, Badge } from '@/shared/ui';
 import { userApi } from '@/entities/user/api/user-api';
 import { useAuthStore } from '@/entities/user/model/store';
-import type { UserRole, UpdateProfileDTO, User } from '@/entities/user/model/types';
+import type { TeamRole, UpdateProfileDTO, User } from '@/entities/user/model/types';
 
 const ROLE_OPTIONS = [
   { value: '', label: 'Не выбрана' },
-  { value: 'Frontend', label: 'Фронтенд' },
-  { value: 'Backend', label: 'Бэкенд' },
-  { value: 'Fullstack', label: 'Фуллстек' },
-  { value: 'Designer', label: 'Дизайнер' },
-  { value: 'QA', label: 'QA' },
-  { value: 'PM', label: 'PM' },
+  { value: 'frontend', label: 'Фронтенд' },
+  { value: 'backend', label: 'Бэкенд' },
+  { value: 'fullstack', label: 'Фуллстек' },
+  { value: 'designer', label: 'Дизайнер' },
+  { value: 'qa', label: 'QA' },
+  { value: 'pm', label: 'PM' },
 ];
 
 export function ProfileForm() {
@@ -20,7 +20,8 @@ export function ProfileForm() {
   const queryClient = useQueryClient();
 
   const [name, setName] = useState(user?.name || '');
-  const [role, setRole] = useState<UserRole | ''>(user?.role || '');
+  const [bio, setBio] = useState(user?.bio || '');
+  const [teamRole, setTeamRole] = useState<TeamRole | ''>(user?.team_role || '');
   const [skillInput, setSkillInput] = useState('');
   const [skills, setSkills] = useState<string[]>(user?.skills || []);
   const [lookingForTeam, setLookingForTeam] = useState(user?.looking_for_team ?? true);
@@ -49,7 +50,8 @@ export function ProfileForm() {
     e.preventDefault();
     mutation.mutate({
       name,
-      role: role || undefined,
+      bio,
+      team_role: teamRole || null,
       skills,
       looking_for_team: lookingForTeam,
     });
@@ -63,11 +65,21 @@ export function ProfileForm() {
 
       <Input label="Имя" value={name} onChange={(e) => setName(e.target.value)} required />
 
+      <div className="flex flex-col gap-1">
+        <label className="text-sm font-semibold text-[#2f362d]">О себе</label>
+        <textarea
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          className="rounded-lg border border-[#cfd8c6] bg-white px-3 py-2 text-sm text-[#10120f] focus:border-[#10120f] focus:outline-none focus:ring-2 focus:ring-[#b6ff2e]"
+          rows={3}
+        />
+      </div>
+
       <Select
         label="Роль в команде"
         options={ROLE_OPTIONS}
-        value={role}
-        onChange={(e) => setRole(e.target.value as UserRole | '')}
+        value={teamRole}
+        onChange={(e) => setTeamRole(e.target.value as TeamRole | '')}
       />
 
       <div className="flex flex-col gap-1">

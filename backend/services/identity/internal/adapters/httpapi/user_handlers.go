@@ -3,6 +3,8 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/mikail-tommard/team-manager/libs/json"
 	"github.com/mikail-tommard/team-manager/services/identity/internal/domain"
@@ -10,9 +12,9 @@ import (
 )
 
 type registerUserRequest struct {
-	Email    string   `json:"email"`
-	Password string   `json:"password"`
-	Name string `json:"name"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	Name     string `json:"name"`
 }
 
 type registerUserResponse struct {
@@ -29,15 +31,25 @@ type loginResponse struct {
 }
 
 type updateProfileRequest struct {
-	Name string `json:"name"`
-	Bio string `json:"bio"`
-	Skills []string `json:"skills"`
+	Name           string   `json:"name"`
+	Bio            string   `json:"bio"`
+	TeamRole       *string  `json:"team_role"`
+	Skills         []string `json:"skills"`
+	LookingForTeam bool     `json:"looking_for_team"`
 }
 
-type updateProfileResponse struct {
-	Name string `json:"name"`
-	Bio string `json:"bio"`
-	Skills []string `json:"skills"`
+type profileResponse struct {
+	ID             string           `json:"id"`
+	Email          string           `json:"email"`
+	Name           string           `json:"name"`
+	Bio            string           `json:"bio"`
+	TeamRole       *domain.TeamRole `json:"team_role"`
+	SystemRole     domain.Role      `json:"system_role"`
+	Skills         []string         `json:"skills"`
+	LookingForTeam bool             `json:"looking_for_team"`
+	TeamID         *string          `json:"team_id"`
+	IsOrganizer    bool             `json:"is_organizer"`
+	CreatedAt      string           `json:"created_at"`
 }
 
 func writeAppError(w http.ResponseWriter, err error) {
@@ -49,11 +61,36 @@ func writeAppError(w http.ResponseWriter, err error) {
 	case errors.Is(err, usecase.ErrUserNotFound):
 		json.WriteError(w, http.StatusNotFound, "user not found", "user not found")
 	case errors.Is(err, domain.ErrInvalidEmail),
+		errors.Is(err, domain.ErrInvalidName),
 		errors.Is(err, domain.ErrInvalidPasswordHash),
-		errors.Is(err, domain.ErrInvalidRole):
+		errors.Is(err, domain.ErrInvalidRole),
+		errors.Is(err, domain.ErrInvalidTeamRole),
+		errors.Is(err, domain.ErrTooManySkills):
 		json.WriteError(w, http.StatusBadRequest, "invalid request", err.Error())
 	default:
 		json.WriteError(w, http.StatusInternalServerError, "internal server error", "internal server error")
+	}
+}
+
+func profileToResponse(user *domain.User) profileResponse {
+	var teamID *string
+	if user.TeamID() != nil {
+		value := strconv.FormatInt(*user.TeamID(), 10)
+		teamID = &value
+	}
+
+	return profileResponse{
+		ID:             strconv.FormatInt(user.ID(), 10),
+		Email:          user.Email(),
+		Name:           user.Profile().Name,
+		Bio:            user.Profile().Bio,
+		TeamRole:       user.Profile().TeamRole,
+		SystemRole:     user.Role(),
+		Skills:         user.Profile().Skills,
+		LookingForTeam: user.Profile().LookingForTeam,
+		TeamID:         teamID,
+		IsOrganizer:    user.Role() == domain.OrganizerRole,
+		CreatedAt:      user.CreatedAt().Format(time.RFC3339),
 	}
 }
 
@@ -70,8 +107,9 @@ func (a *API) Register(w http.ResponseWriter, r *http.Request) {
 		Password: req.Password,
 		Role:     domain.ParticipantRole,
 		Profile: domain.Profile{
-			Name: req.Name,
-			Skills: []string{},
+			Name:           req.Name,
+			Skills:         []string{},
+			LookingForTeam: true,
 		},
 	})
 	if err != nil {
@@ -119,21 +157,25 @@ func (a *API) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var teamRole *domain.TeamRole
+	if req.TeamRole != nil {
+		value := domain.TeamRole(*req.TeamRole)
+		teamRole = &value
+	}
+
 	u, err := a.svc.UpdateProfile(r.Context(), userID, usecase.UpdateProfileInput{
-		Name: req.Name,
-		Bio: req.Bio,
-		Skills: req.Skills,
+		Name:           req.Name,
+		Bio:            req.Bio,
+		TeamRole:       teamRole,
+		Skills:         req.Skills,
+		LookingForTeam: req.LookingForTeam,
 	})
 	if err != nil {
 		writeAppError(w, err)
 		return
 	}
 
-	json.WriteJSON(w, http.StatusOK, updateProfileResponse{
-		Name: u.Name,
-		Bio: u.Bio,
-		Skills: u.Skills,
-	})
+	json.WriteJSON(w, http.StatusOK, profileToResponse(u))
 }
 
 func (a *API) GetProfile(w http.ResponseWriter, r *http.Request) {
@@ -151,9 +193,5 @@ func (a *API) GetProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	json.WriteJSON(w, http.StatusOK, updateProfileResponse{
-		Name: user.Name,
-		Bio: user.Bio,
-		Skills: user.Skills,
-	})
+	json.WriteJSON(w, http.StatusOK, profileToResponse(user))
 }

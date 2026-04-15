@@ -1,10 +1,13 @@
-export type UserRole = 'Frontend' | 'Backend' | 'Fullstack' | 'Designer' | 'QA' | 'PM';
+export type TeamRole = 'frontend' | 'backend' | 'fullstack' | 'designer' | 'qa' | 'pm';
+export type SystemRole = 'participant' | 'captain' | 'organizer';
 
 export interface User {
   id: string;
   email: string;
   name: string;
-  role: UserRole | null;
+  bio: string;
+  team_role: TeamRole | null;
+  system_role: SystemRole;
   skills: string[];
   looking_for_team: boolean;
   team_id: string | null;
@@ -32,8 +35,9 @@ export interface AuthTokenResponse {
 }
 
 export interface UpdateProfileDTO {
-  name?: string;
-  role?: UserRole;
-  skills?: string[];
-  looking_for_team?: boolean;
+  name: string;
+  bio: string;
+  team_role: TeamRole | null;
+  skills: string[];
+  looking_for_team: boolean;
 }

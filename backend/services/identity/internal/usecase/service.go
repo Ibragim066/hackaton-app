@@ -67,36 +67,41 @@ func (s *Service) Login(ctx context.Context, email, password string) (string, er
 	return token, nil
 }
 
-func (s *Service) GetProfile(ctx context.Context, userID int64) (domain.Profile, error) {
+func (s *Service) GetProfile(ctx context.Context, userID int64) (*domain.User, error) {
 	u, err := s.repo.GetUserByID(ctx, userID)
 	if err != nil {
-		return domain.Profile{}, err
+		return nil, err
 	}
 	if u == nil {
-		return domain.Profile{}, ErrUserNotFound
+		return nil, ErrUserNotFound
 	}
 
-	return u.Profile(), nil
+	return u, nil
 }
 
-func (s *Service) UpdateProfile(ctx context.Context, userID int64, input UpdateProfileInput) (domain.Profile, error) {
+func (s *Service) UpdateProfile(ctx context.Context, userID int64, input UpdateProfileInput) (*domain.User, error) {
 	u, err := s.repo.GetUserByID(ctx, userID)
 	if err != nil {
-		return domain.Profile{}, err
+		return nil, err
 	}
 	if u == nil {
-		return domain.Profile{}, ErrUserNotFound
+		return nil, ErrUserNotFound
 	}
-	
+
 	u.UpdateProfile(domain.Profile{
-		Name: input.Name,
-		Bio: input.Bio,
-		Skills: input.Skills,
+		Name:           input.Name,
+		Bio:            input.Bio,
+		TeamRole:       input.TeamRole,
+		Skills:         input.Skills,
+		LookingForTeam: input.LookingForTeam,
 	})
+	if err := domain.Validate(u); err != nil {
+		return nil, err
+	}
 
 	if err := s.repo.UpdateUser(ctx, u); err != nil {
-		return domain.Profile{}, err
+		return nil, err
 	}
 
-	return u.Profile(), nil
+	return u, nil
 }

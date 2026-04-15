@@ -6,12 +6,12 @@ import { Spinner, Select, Input } from '@/shared/ui';
 
 const roleOptions = [
   { value: '', label: 'Все роли' },
-  { value: 'Frontend', label: 'Фронтенд' },
-  { value: 'Backend', label: 'Бэкенд' },
-  { value: 'Fullstack', label: 'Фуллстек' },
-  { value: 'Designer', label: 'Дизайнер' },
-  { value: 'QA', label: 'QA' },
-  { value: 'PM', label: 'PM' },
+  { value: 'frontend', label: 'Фронтенд' },
+  { value: 'backend', label: 'Бэкенд' },
+  { value: 'fullstack', label: 'Фуллстек' },
+  { value: 'designer', label: 'Дизайнер' },
+  { value: 'qa', label: 'QA' },
+  { value: 'pm', label: 'PM' },
 ];
 
 export function ParticipantsPage() {

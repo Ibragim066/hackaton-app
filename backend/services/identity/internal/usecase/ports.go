@@ -36,7 +36,9 @@ type RegisterUser struct {
 }
 
 type UpdateProfileInput struct {
-	Name string
-	Bio string
-	Skills []string
+	Name           string
+	Bio            string
+	TeamRole       *domain.TeamRole
+	Skills         []string
+	LookingForTeam bool
 }

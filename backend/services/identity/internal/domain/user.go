@@ -1,6 +1,9 @@
 package domain
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 type Role string
 
@@ -10,10 +13,23 @@ var (
 	OrganizerRole   Role = "organizer"
 )
 
+type TeamRole string
+
+var (
+	FrontendTeamRole  TeamRole = "frontend"
+	BackendTeamRole   TeamRole = "backend"
+	FullstackTeamRole TeamRole = "fullstack"
+	DesignerTeamRole  TeamRole = "designer"
+	QATeamRole        TeamRole = "qa"
+	PMTeamRole        TeamRole = "pm"
+)
+
 type Profile struct {
-	Name   string
-	Bio    string
-	Skills []string
+	Name           string
+	Bio            string
+	TeamRole       *TeamRole
+	Skills         []string
+	LookingForTeam bool
 }
 
 type User struct {
@@ -22,6 +38,7 @@ type User struct {
 	passwordHash string
 	role         Role
 	teamID       *int64
+	createdAt    time.Time
 	profile      Profile
 }
 
@@ -30,10 +47,16 @@ func NewUser(email string, passwordHash string, role Role, profile Profile) (*Us
 		email:        email,
 		passwordHash: passwordHash,
 		role:         role,
+		createdAt:    time.Now().UTC(),
 		profile:      profile,
 	}
 
 	user.email = strings.TrimSpace(user.email)
+	user.profile.Name = strings.TrimSpace(user.profile.Name)
+	user.profile.Bio = strings.TrimSpace(user.profile.Bio)
+	if user.profile.Skills == nil {
+		user.profile.Skills = []string{}
+	}
 
 	err := Validate(&user)
 	if err != nil {
@@ -43,8 +66,13 @@ func NewUser(email string, passwordHash string, role Role, profile Profile) (*Us
 	return &user, nil
 }
 
-func RestoreUser(id int64, email string, passwordHash string, role Role, teamID *int64, profile Profile) (*User, error) {
+func RestoreUser(id int64, email string, passwordHash string, role Role, teamID *int64, createdAt time.Time, profile Profile) (*User, error) {
 	email = strings.TrimSpace(email)
+	profile.Name = strings.TrimSpace(profile.Name)
+	profile.Bio = strings.TrimSpace(profile.Bio)
+	if profile.Skills == nil {
+		profile.Skills = []string{}
+	}
 
 	err := Validate(&User{
 		id:           id,
@@ -52,6 +80,7 @@ func RestoreUser(id int64, email string, passwordHash string, role Role, teamID 
 		passwordHash: passwordHash,
 		role:         role,
 		teamID:       teamID,
+		createdAt:    createdAt,
 		profile:      profile,
 	})
 	if err != nil {
@@ -64,6 +93,7 @@ func RestoreUser(id int64, email string, passwordHash string, role Role, teamID 
 		passwordHash: passwordHash,
 		role:         role,
 		teamID:       teamID,
+		createdAt:    createdAt,
 		profile:      profile,
 	}, nil
 }
@@ -77,6 +107,19 @@ func Validate(user *User) error {
 	}
 	if user.role != ParticipantRole && user.role != CaptainRole && user.role != OrganizerRole {
 		return ErrInvalidRole
+	}
+	if strings.TrimSpace(user.profile.Name) == "" {
+		return ErrInvalidName
+	}
+	if len(user.profile.Skills) > 10 {
+		return ErrTooManySkills
+	}
+	if user.profile.TeamRole != nil {
+		switch *user.profile.TeamRole {
+		case FrontendTeamRole, BackendTeamRole, FullstackTeamRole, DesignerTeamRole, QATeamRole, PMTeamRole:
+		default:
+			return ErrInvalidTeamRole
+		}
 	}
 	return nil
 }
@@ -99,16 +142,21 @@ func (u *User) Role() Role {
 func (u *User) TeamID() *int64 {
 	return u.teamID
 }
+func (u *User) CreatedAt() time.Time {
+	return u.createdAt
+}
 
 func (u *User) JoinTeam(teamID int64) error {
 	if u.teamID != nil {
 		return ErrUserTeamAlreadySet
 	}
 	u.teamID = &teamID
+	u.profile.LookingForTeam = false
 	return nil
 }
 func (u *User) LeaveTeam() {
 	u.teamID = nil
+	u.profile.LookingForTeam = true
 }
 func (u *User) ChangeRole(role Role) error {
 	if role != ParticipantRole && role != CaptainRole && role != OrganizerRole {
@@ -118,5 +166,10 @@ func (u *User) ChangeRole(role Role) error {
 	return nil
 }
 func (u *User) UpdateProfile(profile Profile) {
+	profile.Name = strings.TrimSpace(profile.Name)
+	profile.Bio = strings.TrimSpace(profile.Bio)
+	if profile.Skills == nil {
+		profile.Skills = []string{}
+	}
 	u.profile = profile
 }
