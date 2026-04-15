@@ -22,11 +22,11 @@ export function Router() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/profile" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
-          <Route path="/teams" element={<TeamsPage />} />
+          <Route path="/teams" element={<PrivateRoute><TeamsPage /></PrivateRoute>} />
           <Route path="/teams/new" element={<PrivateRoute><CreateTeamPage /></PrivateRoute>} />
-          <Route path="/teams/:id" element={<TeamDetailPage />} />
-          <Route path="/ideas" element={<IdeasPage />} />
-          <Route path="/participants" element={<ParticipantsPage />} />
+          <Route path="/teams/:id" element={<PrivateRoute><TeamDetailPage /></PrivateRoute>} />
+          <Route path="/ideas" element={<PrivateRoute><IdeasPage /></PrivateRoute>} />
+          <Route path="/participants" element={<PrivateRoute><ParticipantsPage /></PrivateRoute>} />
         </Routes>
       </main>
     </div>

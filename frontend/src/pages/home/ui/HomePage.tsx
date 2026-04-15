@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/shared/ui';
 import { useAuthStore } from '@/entities/user/model/store';
 import heroImage from '@/assets/hero.png';
@@ -28,6 +28,15 @@ export function HomePage() {
     navigate('/teams/new');
   };
 
+  const handleFindParticipant = () => {
+    if (!isAuthenticated()) {
+      navigate('/register', { state: { from: '/participants' } });
+      return;
+    }
+
+    navigate('/participants');
+  };
+
   const handleProposeIdea = () => {
     if (!isAuthenticated()) {
       navigate('/register', { state: { from: '/ideas' } });
@@ -35,6 +44,15 @@ export function HomePage() {
     }
 
     navigate('/ideas');
+  };
+
+  const handleViewTeams = () => {
+    if (!isAuthenticated()) {
+      navigate('/register', { state: { from: '/teams' } });
+      return;
+    }
+
+    navigate('/teams');
   };
 
   return (
@@ -55,11 +73,9 @@ export function HomePage() {
               <Button size="lg" onClick={handleCreateTeam} className="w-full">
                 Создать команду
               </Button>
-              <Link to="/participants" className="w-full">
-                <Button variant="secondary" size="lg" className="w-full">
-                  Найти участника
-                </Button>
-              </Link>
+              <Button variant="secondary" size="lg" onClick={handleFindParticipant} className="w-full">
+                Найти участника
+              </Button>
               <button
                 type="button"
                 onClick={handleProposeIdea}
@@ -135,9 +151,7 @@ export function HomePage() {
         </div>
         <div className="mt-4 grid gap-3 sm:mt-0 sm:flex sm:shrink-0">
           <Button onClick={handleCreateTeam} className="w-full sm:w-auto">Создать команду</Button>
-          <Link to="/teams" className="w-full sm:w-auto">
-            <Button variant="secondary" className="w-full sm:w-auto">Смотреть команды</Button>
-          </Link>
+          <Button variant="secondary" onClick={handleViewTeams} className="w-full sm:w-auto">Смотреть команды</Button>
         </div>
       </section>
     </div>
