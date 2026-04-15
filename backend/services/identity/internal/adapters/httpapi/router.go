@@ -25,5 +25,8 @@ func (a *API) Routes() http.Handler {
 	mux.HandleFunc("POST /api/auth/register", a.Register)
 	mux.HandleFunc("POST /api/auth/login", a.Login)
 
+	mux.Handle("PUT /api/profile/me", a.chain(http.HandlerFunc(a.UpdateProfile), a.auth))
+	mux.Handle("GET /api/profile/me", a.chain(http.HandlerFunc(a.GetProfile), a.auth))
+
 	return mux
 }

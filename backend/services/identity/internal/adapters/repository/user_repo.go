@@ -87,6 +87,48 @@ func (r *RepositoryUser) GetUserByEmail(ctx context.Context, email string) (*dom
 	return user, nil
 }
 
+func (r *RepositoryUser) GetUserByID(ctx context.Context, userID int64) (*domain.User, error) {
+	const q = `
+		SELECT id, email, password_hash, role, team_id, name, bio, skills
+		FROM users
+		WHERE id = $1
+	`
+
+	var (
+		id           int64
+		emailUser    string
+		passwordHash string
+		role         domain.Role
+		teamId       *int64
+		name         string
+		bio          string
+		skills       []string
+	)
+
+	err := r.db.QueryRowContext(ctx, q, userID).Scan(
+		&id,
+		&emailUser,
+		&passwordHash,
+		&role,
+		&teamId,
+		&name,
+		&bio,
+		pq.Array(&skills),
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	user, err := domain.RestoreUser(id, emailUser, passwordHash, role, teamId, domain.Profile{Name: name, Bio: bio, Skills: skills})
+	if err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
 func (r *RepositoryUser) UpdateUser(ctx context.Context, user *domain.User) error {
 	const q = `
 		UPDATE users

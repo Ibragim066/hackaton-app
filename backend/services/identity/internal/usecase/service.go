@@ -66,3 +66,37 @@ func (s *Service) Login(ctx context.Context, email, password string) (string, er
 
 	return token, nil
 }
+
+func (s *Service) GetProfile(ctx context.Context, userID int64) (domain.Profile, error) {
+	u, err := s.repo.GetUserByID(ctx, userID)
+	if err != nil {
+		return domain.Profile{}, err
+	}
+	if u == nil {
+		return domain.Profile{}, ErrUserNotFound
+	}
+
+	return u.Profile(), nil
+}
+
+func (s *Service) UpdateProfile(ctx context.Context, userID int64, input UpdateProfileInput) (domain.Profile, error) {
+	u, err := s.repo.GetUserByID(ctx, userID)
+	if err != nil {
+		return domain.Profile{}, err
+	}
+	if u == nil {
+		return domain.Profile{}, ErrUserNotFound
+	}
+	
+	u.UpdateProfile(domain.Profile{
+		Name: input.Name,
+		Bio: input.Bio,
+		Skills: input.Skills,
+	})
+
+	if err := s.repo.UpdateUser(ctx, u); err != nil {
+		return domain.Profile{}, err
+	}
+
+	return u.Profile(), nil
+}

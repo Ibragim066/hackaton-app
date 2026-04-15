@@ -10,6 +10,7 @@ type IdentityRepository interface {
 	CreateUser(ctx context.Context, user *domain.User) (int64, error)
 	GetUserByEmail(ctx context.Context, email string) (*domain.User, error)
 	UpdateUser(ctx context.Context, user *domain.User) error
+	GetUserByID(ctx context.Context, userID int64) (*domain.User, error)
 }
 
 type PasswordHasher interface {
@@ -32,4 +33,10 @@ type RegisterUser struct {
 	Password string
 	Role     domain.Role
 	Profile  domain.Profile
+}
+
+type UpdateProfileInput struct {
+	Name string
+	Bio string
+	Skills []string
 }
