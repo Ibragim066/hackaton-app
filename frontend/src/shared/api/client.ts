@@ -1,0 +1,54 @@
+const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
+
+function getStoredToken() {
+  const rawAuthStorage = localStorage.getItem('auth-storage');
+  if (!rawAuthStorage) return null;
+
+  try {
+    const parsed = JSON.parse(rawAuthStorage) as {
+      state?: { token?: string | null };
+    };
+    return parsed.state?.token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown
+): Promise<T> {
+  const options: RequestInit = {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+    },
+  };
+
+  const token = getStoredToken();
+  if (token) {
+    (options.headers as Record<string, string>).Authorization = `Bearer ${token}`;
+  }
+
+  if (body) {
+    options.body = JSON.stringify(body);
+  }
+
+  const response = await fetch(BASE_URL + path, options);
+
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(error || `HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
+  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
+  delete: <T>(path: string) => request<T>('DELETE', path),
+};
