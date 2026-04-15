@@ -37,18 +37,17 @@ export function Header() {
         </div>
 
         <nav className="flex min-w-0 items-center gap-2 overflow-x-auto pb-1 lg:overflow-visible lg:pb-0">
-          <Link to="/participants" className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#dfe8d8] hover:bg-white/10 hover:text-[#b6ff2e]">
-            Ищу тиму
-          </Link>
-          <Link to="/teams" className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#dfe8d8] hover:bg-white/10 hover:text-[#b6ff2e]">
-            Команды
-          </Link>
-          <Link to="/ideas" className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#dfe8d8] hover:bg-white/10 hover:text-[#b6ff2e]">
-            Идеи
-          </Link>
-
           {isAuthenticated() ? (
             <>
+              <Link to="/participants" className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#dfe8d8] hover:bg-white/10 hover:text-[#b6ff2e]">
+                Ищу тиму
+              </Link>
+              <Link to="/teams" className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#dfe8d8] hover:bg-white/10 hover:text-[#b6ff2e]">
+                Команды
+              </Link>
+              <Link to="/ideas" className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#dfe8d8] hover:bg-white/10 hover:text-[#b6ff2e]">
+                Идеи
+              </Link>
               <Link to="/profile" className="shrink-0 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#dfe8d8] hover:bg-white/10 hover:text-[#b6ff2e] lg:hidden">
                 Профиль
               </Link>
