@@ -40,8 +40,11 @@ Dockerfile
 
 - `POST /api/auth/register` - регистрация пользователя
 - `POST /api/auth/login` - авторизация пользователя
+- `POST /api/auth/refresh` - обновление `access token`
+- `POST /api/auth/logout` - завершение сессии
 - `GET /api/profile/me` - получения профиля пользователя
 - `PUT /api/profile/me` - обновление профиля пользователя
+- `GET /api/participants` - список участников с фильтрами
 
 ## Регистрация
 
@@ -89,13 +92,16 @@ Dockerfile
 
 - ищет пользователя по `email`
 - сравнивает переданный пароль с сохраненным `password_hash`
-- при успешной проверке генерирует `JWT`
+- при успешной проверке генерирует `access token`
+- создает `refresh session`
+- выставляет `HttpOnly cookie` с `refresh token`
 
 Успешный ответ:
 
 ```json
 {
-  "token": "jwt-token"
+  "token": "jwt-token",
+  "access_token": "jwt-token"
 }
 ```
 
@@ -120,6 +126,26 @@ JWT содержит:
   - `exp`
 
 Токен подписывается на стороне `identity` и затем используется middleware на защищенных маршрутах.
+
+## Refresh Token
+
+После логина сервис дополнительно создает `refresh token`.
+
+Поведение:
+
+- `refresh token` хранится в `HttpOnly cookie` `refresh_token`
+- в БД создается запись `refresh_tokens` с `jti`, `user_id`, `expires_at`
+- при `POST /api/auth/refresh` текущий `refresh token` валидируется, старая сессия отзывается и выдается новая пара токенов
+- при `POST /api/auth/logout` cookie очищается, а активная `refresh session` отзывается
+
+Успешный ответ `POST /api/auth/refresh`:
+
+```json
+{
+  "token": "new-access-token",
+  "access_token": "new-access-token"
+}
+```
 
 ## Protected Routes
 
@@ -164,6 +190,20 @@ JWT содержит:
 
 Это разные сущности и они не должны смешиваться.
 
+## Participants
+
+Для страницы поиска команды сервис отдает список пользователей:
+
+- `GET /api/participants`
+
+Поддерживаемые query-параметры:
+
+- `role` - фильтр по `team_role`
+- `skill` - фильтр по навыку
+- `looking=true` - только пользователи, ищущие команду
+
+Ответ возвращается массивом профилей в том же формате, что и `GET /api/profile/me`.
+
 ## Как запустить сервис
 
 Для запуска данного сервиса сначала надо:
@@ -176,6 +216,7 @@ JWT содержит:
 JWT_SECRET=a8QR/5SDKN9E5SniCWt01hAcB5Q7s6yFu5B3zNNrBKI=
 JWT_ISSUER=identity-service
 JWT_ACCESS_TTL=15m
+JWT_REFRESH_TTL=168h
 HTTP_PORT=:8081
 
 DB_HOST=postgres
