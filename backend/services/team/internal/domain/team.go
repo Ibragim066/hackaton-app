@@ -1,18 +1,20 @@
 package domain
 
 type Team struct {
-	id int64
-	name string
-	captainID int64
-	memberIDs []int64
+	id          int64
+	name        string
+	description string
+	captainID   int64
+	memberIDs   []int64
 }
 
-func NewTeam(id int64, name string, captainID int64, memberIDs []int64) (*Team, error) {
+func NewTeam(id int64, name, description string, captainID int64, memberIDs []int64) (*Team, error) {
 	team := Team{
-		id: id,
-		name: name,
-		captainID: captainID,
-		memberIDs: memberIDs,
+		id:          id,
+		name:        name,
+		description: description,
+		captainID:   captainID,
+		memberIDs:   memberIDs,
 	}
 
 	if err := Validate(&team); err != nil {
@@ -27,6 +29,12 @@ func Validate(team *Team) error {
 	}
 	if team.name == "" {
 		return ErrNameEmpty
+	}
+	if len(team.description) > 500 {
+		return ErrDescriptionTooLong
+	}
+	if team.captainID <= 0 {
+		return ErrInvalidUserID
 	}
 	return nil
 }
@@ -45,7 +53,6 @@ func (t *Team) AddMember(userID int64) error {
 	return nil
 }
 
-
 func (t *Team) HasMember(userID int64) bool {
 	for _, memberID := range t.memberIDs {
 		if memberID == userID {
@@ -53,4 +60,24 @@ func (t *Team) HasMember(userID int64) bool {
 		}
 	}
 	return false
+}
+
+func (t *Team) ID() int64 {
+	return t.id
+}
+
+func (t *Team) Name() string {
+	return t.name
+}
+
+func (t *Team) Description() string {
+	return t.description
+}
+
+func (t *Team) CaptainID() int64 {
+	return t.captainID
+}
+
+func (t *Team) MemberIDs() []int64 {
+	return append([]int64(nil), t.memberIDs...)
 }
