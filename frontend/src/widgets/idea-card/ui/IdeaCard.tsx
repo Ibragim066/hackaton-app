@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Card, Badge, Button, Input } from '@/shared/ui';
 import { ideaApi } from '@/entities/idea/api/idea-api';
 import { useAuthStore } from '@/entities/user/model/store';
-import type { Idea } from '@/entities/idea/model/types';
+import type { Idea, IdeaStatus } from '@/entities/idea/model/types';
 
 interface IdeaCardProps {
   idea: Idea;
@@ -34,8 +34,13 @@ export function IdeaCard({ idea }: IdeaCardProps) {
   const [voteError, setVoteError] = useState('');
 
   const isOwn = user?.id === idea.author_id;
+  const isOrganizer = user?.system_role === 'organizer';
   const canVote = idea.status === 'voting' && !isOwn;
   const canEdit = idea.status === 'draft' && isOwn;
+  const canPublish = idea.status === 'draft' && isOwn;
+  const canApprove = idea.status === 'voting' && isOrganizer;
+  const canStartProgress = idea.status === 'approved' && isOrganizer;
+  const canReturnToDraft = idea.status === 'voting' && isOrganizer;
 
   const voteMutation = useMutation({
     mutationFn: (s: number) => ideaApi.vote(idea.id, { score: s }),
@@ -61,6 +66,16 @@ export function IdeaCard({ idea }: IdeaCardProps) {
     },
     onError: (err) => {
       setEditError(err.message || 'Не удалось сохранить идею');
+    },
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: (status: IdeaStatus) => ideaApi.changeStatus(idea.id, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['ideas'] });
+    },
+    onError: (err) => {
+      setEditError(err.message || 'Не удалось изменить статус идеи');
     },
   });
 
@@ -143,11 +158,72 @@ export function IdeaCard({ idea }: IdeaCardProps) {
       </p>
 
       {canEdit && !isEditing && (
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" onClick={startEditing}>
             Редактировать черновик
           </Button>
+          {canPublish && (
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditError('');
+                statusMutation.mutate('voting');
+              }}
+              disabled={statusMutation.isPending}
+            >
+              {statusMutation.isPending ? 'Публикация...' : 'Опубликовать в голосование'}
+            </Button>
+          )}
         </div>
+      )}
+
+      {!isEditing && (canApprove || canStartProgress || canReturnToDraft) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {canApprove && (
+            <>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  setEditError('');
+                  statusMutation.mutate('approved');
+                }}
+                disabled={statusMutation.isPending}
+              >
+                Одобрить
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setEditError('');
+                  statusMutation.mutate('draft');
+                }}
+                disabled={statusMutation.isPending}
+              >
+                Вернуть в черновик
+              </Button>
+            </>
+          )}
+
+          {canStartProgress && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                setEditError('');
+                statusMutation.mutate('in_progress');
+              }}
+              disabled={statusMutation.isPending}
+            >
+              Перевести в работу
+            </Button>
+          )}
+        </div>
+      )}
+
+      {!isEditing && editError && (
+        <p className="mt-2 text-xs text-red-600">{editError}</p>
       )}
 
       {idea.status === 'voting' && (

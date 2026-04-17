@@ -10,7 +10,10 @@ export function CreateIdeaForm() {
   const [error, setError] = useState('');
 
   const mutation = useMutation({
-    mutationFn: (data: CreateIdeaDTO) => ideaApi.create(data),
+    mutationFn: async (data: CreateIdeaDTO) => {
+      const idea = await ideaApi.create(data);
+      return ideaApi.changeStatus(idea.id, 'voting');
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['ideas'] });
       setForm({ title: '', description: '' });
@@ -53,7 +56,7 @@ export function CreateIdeaForm() {
         />
       </div>
       <Button type="submit" disabled={mutation.isPending} className="w-full">
-        {mutation.isPending ? 'Создание...' : 'Опубликовать'}
+        {mutation.isPending ? 'Публикация...' : 'Опубликовать'}
       </Button>
     </form>
   );

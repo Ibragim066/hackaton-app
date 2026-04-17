@@ -76,7 +76,7 @@ export function IdeasPage() {
         </div>
       )}
 
-      {ideas && ideas.length === 0 && (
+      {(ideas?.length ?? 0) === 0 && !isLoading && (
         <p className="text-center text-gray-500 py-12">Пока нет идей</p>
       )}
 
