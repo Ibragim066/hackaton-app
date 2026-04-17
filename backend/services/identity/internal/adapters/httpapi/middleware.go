@@ -11,8 +11,6 @@ import (
 	"github.com/mikail-tommard/team-manager/services/identity/internal/domain"
 )
 
-var ErrExpiredToken = errors.New("token expired")
-
 type middleware func(http.Handler) http.Handler
 
 func (a *API) chain(h http.Handler, m ...middleware) http.Handler {
@@ -26,12 +24,12 @@ type ctxKey string
 
 const claimsKey ctxKey = "claims"
 
-func ClaimsFromContext(ctx context.Context) (*token.Claims, bool) {
+func ClaimsFromContext(ctx context.Context) (*token.AccessClaims, bool) {
 	v := ctx.Value(claimsKey)
 	if v == nil {
 		return nil, false
 	}
-	c, ok := v.(*token.Claims)
+	c, ok := v.(*token.AccessClaims)
 	return c, ok
 }
 
@@ -52,7 +50,7 @@ func (a *API) auth(next http.Handler) http.Handler {
 
 		claims, err := a.jwt.ParseToken(tokenStr)
 		if err != nil {
-			if err == ErrExpiredToken {
+			if errors.Is(err, token.ErrExpiredToken) {
 				json.WriteError(w, http.StatusUnauthorized, "token expired", err.Error())
 				return
 			}

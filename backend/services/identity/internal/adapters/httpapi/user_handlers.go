@@ -4,9 +4,11 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mikail-tommard/team-manager/libs/json"
+	"github.com/mikail-tommard/team-manager/services/identity/internal/adapters/token"
 	"github.com/mikail-tommard/team-manager/services/identity/internal/domain"
 	"github.com/mikail-tommard/team-manager/services/identity/internal/usecase"
 )
@@ -27,7 +29,8 @@ type loginRequest struct {
 }
 
 type loginResponse struct {
-	Token string `json:"token"`
+	Token       string `json:"token"`
+	AccessToken string `json:"access_token"`
 }
 
 type updateProfileRequest struct {
@@ -58,8 +61,14 @@ func writeAppError(w http.ResponseWriter, err error) {
 		json.WriteError(w, http.StatusConflict, "user already exists", "user already exists")
 	case errors.Is(err, usecase.ErrInvalidCredential):
 		json.WriteError(w, http.StatusUnauthorized, "invalid credentials", "invalid credentials")
+	case errors.Is(err, usecase.ErrInvalidRefresh):
+		json.WriteError(w, http.StatusUnauthorized, "invalid refresh token", "invalid refresh token")
 	case errors.Is(err, usecase.ErrUserNotFound):
 		json.WriteError(w, http.StatusNotFound, "user not found", "user not found")
+	case errors.Is(err, token.ErrInvalidToken):
+		json.WriteError(w, http.StatusUnauthorized, "invalid token", "invalid token")
+	case errors.Is(err, token.ErrExpiredToken):
+		json.WriteError(w, http.StatusUnauthorized, "token expired", "token expired")
 	case errors.Is(err, domain.ErrInvalidEmail),
 		errors.Is(err, domain.ErrInvalidName),
 		errors.Is(err, domain.ErrInvalidPasswordHash),
@@ -130,15 +139,47 @@ func (a *API) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := a.svc.Login(r.Context(), req.Email, req.Password)
+	tokens, err := a.svc.Login(r.Context(), req.Email, req.Password)
 	if err != nil {
 		writeAppError(w, err)
 		return
 	}
 
+	setRefreshCookie(w, tokens.RefreshToken, tokens.RefreshExpiresAt)
 	json.WriteJSON(w, http.StatusOK, loginResponse{
-		Token: token,
+		Token:       tokens.AccessToken,
+		AccessToken: tokens.AccessToken,
 	})
+}
+
+func (a *API) Refresh(w http.ResponseWriter, r *http.Request) {
+	refreshCookie, err := r.Cookie("refresh_token")
+	if err != nil || strings.TrimSpace(refreshCookie.Value) == "" {
+		json.WriteError(w, http.StatusUnauthorized, "unauthorized", "refresh token is required")
+		return
+	}
+
+	tokens, err := a.svc.Refresh(r.Context(), refreshCookie.Value)
+	if err != nil {
+		writeAppError(w, err)
+		return
+	}
+
+	setRefreshCookie(w, tokens.RefreshToken, tokens.RefreshExpiresAt)
+	json.WriteJSON(w, http.StatusOK, loginResponse{
+		Token:       tokens.AccessToken,
+		AccessToken: tokens.AccessToken,
+	})
+}
+
+func (a *API) Logout(w http.ResponseWriter, r *http.Request) {
+	refreshCookie, err := r.Cookie("refresh_token")
+	if err == nil {
+		_ = a.svc.Logout(r.Context(), refreshCookie.Value)
+	}
+
+	clearRefreshCookie(w)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (a *API) UpdateProfile(w http.ResponseWriter, r *http.Request) {
@@ -194,4 +235,56 @@ func (a *API) GetProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.WriteJSON(w, http.StatusOK, profileToResponse(user))
+}
+
+func (a *API) ListParticipants(w http.ResponseWriter, r *http.Request) {
+	filter := usecase.ListParticipantsFilter{
+		Skill: strings.TrimSpace(r.URL.Query().Get("skill")),
+	}
+
+	if rawRole := strings.TrimSpace(r.URL.Query().Get("role")); rawRole != "" {
+		role := domain.TeamRole(rawRole)
+		filter.TeamRole = &role
+	}
+
+	if rawLooking := strings.TrimSpace(r.URL.Query().Get("looking")); rawLooking != "" {
+		looking := rawLooking == "true"
+		filter.LookingForTeam = &looking
+	}
+
+	users, err := a.svc.ListParticipants(r.Context(), filter)
+	if err != nil {
+		writeAppError(w, err)
+		return
+	}
+
+	resp := make([]profileResponse, 0, len(users))
+	for _, user := range users {
+		resp = append(resp, profileToResponse(user))
+	}
+
+	json.WriteJSON(w, http.StatusOK, resp)
+}
+
+func setRefreshCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    token,
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Expires:  expiresAt,
+	})
+}
+
+func clearRefreshCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Expires:  time.Unix(0, 0),
+		MaxAge:   -1,
+	})
 }

@@ -4,9 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/lib/pq"
 	"github.com/mikail-tommard/team-manager/services/identity/internal/domain"
+	"github.com/mikail-tommard/team-manager/services/identity/internal/usecase"
 )
 
 type RepositoryUser struct {
@@ -200,4 +203,105 @@ func (r *RepositoryUser) UpdateUser(ctx context.Context, user *domain.User) erro
 		user.ID(),
 	)
 	return err
+}
+
+func (r *RepositoryUser) ListParticipants(ctx context.Context, filter usecase.ListParticipantsFilter) ([]*domain.User, error) {
+	query := `
+		SELECT id, email, password_hash, role, team_id, created_at, name, bio, team_role, skills, looking_for_team
+		FROM users
+		WHERE role <> 'organizer'
+	`
+
+	args := make([]any, 0, 3)
+	index := 1
+
+	if filter.TeamRole != nil {
+		query += fmt.Sprintf(" AND team_role = $%d", index)
+		args = append(args, *filter.TeamRole)
+		index++
+	}
+
+	if strings.TrimSpace(filter.Skill) != "" {
+		query += fmt.Sprintf(" AND EXISTS (SELECT 1 FROM unnest(skills) skill WHERE lower(skill) = lower($%d))", index)
+		args = append(args, strings.TrimSpace(filter.Skill))
+		index++
+	}
+
+	if filter.LookingForTeam != nil {
+		query += fmt.Sprintf(" AND looking_for_team = $%d", index)
+		args = append(args, *filter.LookingForTeam)
+	}
+
+	query += " ORDER BY created_at DESC"
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	users := make([]*domain.User, 0)
+	for rows.Next() {
+		user, err := scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		users = append(users, user)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return users, nil
+}
+
+type userScanner interface {
+	Scan(dest ...any) error
+}
+
+func scanUser(scanner userScanner) (*domain.User, error) {
+	var (
+		id             int64
+		emailUser      string
+		passwordHash   string
+		role           domain.Role
+		teamID         *int64
+		createdAt      sql.NullTime
+		name           string
+		bio            string
+		teamRoleRaw    sql.NullString
+		skills         []string
+		lookingForTeam bool
+	)
+
+	if err := scanner.Scan(
+		&id,
+		&emailUser,
+		&passwordHash,
+		&role,
+		&teamID,
+		&createdAt,
+		&name,
+		&bio,
+		&teamRoleRaw,
+		pq.Array(&skills),
+		&lookingForTeam,
+	); err != nil {
+		return nil, err
+	}
+
+	var teamRole *domain.TeamRole
+	if teamRoleRaw.Valid {
+		value := domain.TeamRole(teamRoleRaw.String)
+		teamRole = &value
+	}
+
+	return domain.RestoreUser(id, emailUser, passwordHash, role, teamID, createdAt.Time, domain.Profile{
+		Name:           name,
+		Bio:            bio,
+		TeamRole:       teamRole,
+		Skills:         skills,
+		LookingForTeam: lookingForTeam,
+	})
 }

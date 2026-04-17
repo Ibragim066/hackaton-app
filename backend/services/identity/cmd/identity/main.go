@@ -32,18 +32,20 @@ func main() {
 	}
 
 	jwt, err := token.NewServiceJWT(token.Config{
-		Secret:    []byte(cfg.JWTSecret),
-		AccessTTL: cfg.JWTAccessTTL,
-		Issuer:    cfg.JWTIssuer,
+		Secret:     []byte(cfg.JWTSecret),
+		AccessTTL:  cfg.JWTAccessTTL,
+		RefreshTTL: cfg.JWTRefreshTTL,
+		Issuer:     cfg.JWTIssuer,
 	})
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	repo := repository.NewUserRepository(db)
+	refreshRepo := repository.NewRefreshTokenRepository(db)
 	hash := security.NewBcryptHasher(10)
 
-	svc := usecase.NewIdentityService(repo, hash, jwt)
+	svc := usecase.NewIdentityService(repo, refreshRepo, hash, jwt)
 
 	mux := httpapi.New(svc, jwt)
 
