@@ -17,8 +17,8 @@ export function LoginForm() {
 
   const mutation = useMutation({
     mutationFn: (data: LoginDTO) => userApi.login(data),
-    onSuccess: async ({ token }: AuthTokenResponse) => {
-      setToken(token);
+    onSuccess: async ({ token, access_token }: AuthTokenResponse) => {
+      setToken(access_token ?? token);
       try {
         const profile = await userApi.getProfile();
         setUser(profile);

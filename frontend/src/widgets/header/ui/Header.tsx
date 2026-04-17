@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/entities/user/model/store';
+import { userApi } from '@/entities/user/api/user-api';
 import { Button } from '@/shared/ui';
 
 export function Header() {
@@ -7,6 +8,7 @@ export function Header() {
   const navigate = useNavigate();
 
   const handleLogout = () => {
+    void userApi.logout().catch(() => undefined);
     logout();
     navigate('/');
   };

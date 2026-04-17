@@ -30,3 +30,8 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+export function getStoredUserId(): string | null {
+  const state = useAuthStore.getState();
+  return state.user?.id ?? null;
+}

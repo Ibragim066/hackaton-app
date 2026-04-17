@@ -32,6 +32,7 @@ export interface RegisterResponse {
 
 export interface AuthTokenResponse {
   token: string;
+  access_token?: string;
 }
 
 export interface UpdateProfileDTO {

@@ -15,6 +15,12 @@ export const userApi = {
   login: (data: LoginDTO) =>
     api.post<AuthTokenResponse>('/auth/login', data),
 
+  refresh: () =>
+    api.post<AuthTokenResponse>('/auth/refresh', {}),
+
+  logout: () =>
+    api.post<void>('/auth/logout', {}),
+
   getProfile: () =>
     api.get<User>('/profile/me'),
 
