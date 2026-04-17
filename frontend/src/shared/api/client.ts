@@ -2,6 +2,14 @@ import { useAuthStore } from '@/entities/user/model/store';
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '/api';
 
+type ApiErrorPayload = {
+  error?: {
+    code?: string;
+    message?: string;
+  };
+  message?: string;
+};
+
 async function request<T>(
   method: string,
   path: string,
@@ -53,8 +61,17 @@ async function request<T>(
   }
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || `HTTP ${response.status}`);
+    const errorText = await response.text();
+    let message = errorText || `HTTP ${response.status}`;
+
+    try {
+      const parsed = JSON.parse(errorText) as ApiErrorPayload;
+      message = parsed.error?.message || parsed.message || message;
+    } catch {
+      message = errorText || `HTTP ${response.status}`;
+    }
+
+    throw new Error(message);
   }
 
   if (response.status === 204) {

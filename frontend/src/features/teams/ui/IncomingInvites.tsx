@@ -11,6 +11,8 @@ export function IncomingInvites() {
   const { data: invites, isLoading } = useQuery({
     queryKey: ['invites', 'incoming'],
     queryFn: () => inviteApi.getIncoming(),
+    refetchInterval: 5000,
+    refetchOnWindowFocus: true,
   });
 
   const pendingInvites = invites?.filter(

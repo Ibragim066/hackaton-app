@@ -191,6 +191,9 @@ func (r *Repository) InviteToTeam(ctx context.Context, requesterID, teamID, invi
 	if err != nil {
 		return nil, err
 	}
+	if captainID != requesterID {
+		return nil, usecase.ErrForbidden
+	}
 	if memberCount >= 5 {
 		return nil, domain.ErrTeamIsFull
 	}
@@ -201,10 +204,7 @@ func (r *Repository) InviteToTeam(ctx context.Context, requesterID, teamID, invi
 		return nil, usecase.ErrInviteConflict
 	}
 
-	status := invitePendingCaptain
-	if captainID == requesterID {
-		status = inviteApproved
-	}
+	status := inviteApproved
 
 	var inviteID int64
 	var createdAt time.Time
@@ -512,22 +512,19 @@ func getTeamMetaForUpdate(ctx context.Context, tx *sql.Tx, teamID int64) (int, i
 		memberCount int
 		captainID   int64
 	)
-	err := tx.QueryRowContext(
-		ctx,
-		`SELECT t.captain_id, COUNT(u.id)
-		 FROM teams t
-		 LEFT JOIN users u ON u.team_id = t.id
-		 WHERE t.id = $1
-		 GROUP BY t.captain_id
-		 FOR UPDATE OF t`,
-		teamID,
-	).Scan(&captainID, &memberCount)
+
+	err := tx.QueryRowContext(ctx, `SELECT captain_id FROM teams WHERE id = $1 FOR UPDATE`, teamID).Scan(&captainID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return 0, 0, usecase.ErrTeamNotFound
 		}
 		return 0, 0, err
 	}
+
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(id) FROM users WHERE team_id = $1`, teamID).Scan(&memberCount); err != nil {
+		return 0, 0, err
+	}
+
 	return memberCount, captainID, nil
 }
 

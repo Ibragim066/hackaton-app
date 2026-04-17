@@ -81,7 +81,7 @@ export function TeamDetailPage() {
         </div>
       )}
 
-      {isMember && (
+      {isCaptain && (
         <div className="mb-6">
           {isTeamFull ? (
             <div className="rounded-lg border border-[#dce3d5] bg-[#f9fbf6] p-4">
